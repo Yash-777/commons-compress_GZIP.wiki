@@ -8,3 +8,38 @@ Tgz and tar.gz files are essentially the same thing, just with different file ex
 
 ---
 
+#### gzip <sup>[`commons-compress/examples`](https://commons.apache.org/proper/commons-compress/examples.html)</sup>
+
+The implementation of the DEFLATE/INFLATE code used by this package is provided by the java.util.zip package of the Java class library.
+
+Uncompressing a given gzip compressed file (you would certainly add exception handling and make sure all streams get closed properly):
+
+```java
+InputStream fin = Files.newInputStream(Paths.get("archive.tar.gz"));
+BufferedInputStream in = new BufferedInputStream(fin);
+OutputStream out = Files.newOutputStream(Paths.get("archive.tar"));
+GzipCompressorInputStream gzIn = new GzipCompressorInputStream(in);
+final byte[] buffer = new byte[buffersize];
+int n = 0;
+while (-1 != (n = gzIn.read(buffer))) {
+    out.write(buffer, 0, n);
+}
+out.close();
+gzIn.close();
+```
+
+Compressing a given file using gzip (you would certainly add exception handling and make sure all streams get closed properly):
+
+```java
+InputStream in = Files.newInputStream(Paths.get("archive.tar"));
+OutputStream fout = Files.newOutputStream(Paths.get("archive.tar.gz"));
+BufferedOutputStream out = new BufferedOutputStream(fout);
+GzipCompressorOutputStream gzOut = new GzipCompressorOutputStream(out);
+final byte[] buffer = new byte[buffersize];
+int n = 0;
+while (-1 != (n = in.read(buffer))) {
+    gzOut.write(buffer, 0, n);
+}
+gzOut.close();
+in.close();
+```
