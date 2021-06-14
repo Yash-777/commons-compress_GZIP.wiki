@@ -20,6 +20,123 @@ Type = gzip
                                     82          104  1 files, 0 folders
 ```
 
+----
+
+```java
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.zip.Deflater;
+import java.util.zip.GZIPInputStream;
+
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
+import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream;
+import org.apache.commons.compress.compressors.gzip.GzipParameters;
+
+public class GZIP_Util {
+    static String tempFilePath = "C:/Yash/GZIP/";
+    
+    // HTTP - InputStream to String [To decode bytes from an InputStream]
+    public String getHTTPStreamContent(InputStream input, String encoding) throws IOException {
+        byte[] httpResponse;
+        String httpResponseString;
+        httpResponse = org.apache.commons.io.IOUtils.toByteArray(input);
+        System.out.println("Byte Array:"+httpResponse.toString());
+        if (encoding == null) {
+            httpResponseString = new String(httpResponse);
+        } else if ( encoding.equalsIgnoreCase("GZIP") ) { // https://stackoverflow.com/a/3627442/5081877
+            httpResponseString = getDeCompressedString(httpResponse);
+        } else { // "ISO-8859-1", ";TF-8"
+            httpResponseString = new String(httpResponse, encoding);
+        }
+        System.out.println("getHTTPStreamContent: Resposne - "+httpResponseString);
+        return httpResponseString;
+    }
+    public String getDeCompressedString(byte[] zipBytes) {
+        try {
+            ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(zipBytes);
+            GZIPInputStream gzipInput = new GZIPInputStream( byteArrayInputStream );
+            return org.apache.commons.io.IOUtils.toString(gzipInput);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Error while decompression!", e);
+        }
+    }
+    
+    // SMTP - Attachment file compression to *.xml.gz and uncompressed to *.xml
+    // https://www.javatips.net/api/org.apache.commons.compress.compressors.gzip.gzipcompressoroutputstream
+    public static void compressCommons(InputStream streamSrc, String fileName, OutputStream gipStream) throws IOException {
+        GzipParameters parameters = new GzipParameters();
+        parameters.setCompressionLevel(Deflater.BEST_SPEED);
+        parameters.setFilename( fileName );
+        parameters.setModificationTime( (new java.util.Date()).getTime() );
+        
+        GzipCompressorOutputStream out = new GzipCompressorOutputStream(gipStream, parameters); // zipFile
+        
+        byte[] buf = new byte[10240];
+        while (true) {
+            int len = streamSrc.read(buf);
+            if (len <= 0) {
+                break;
+            }
+            out.write(buf, 0, len);
+        }
+        out.flush();
+        out.close();
+        streamSrc.close();
+    }
+    public static HashMap<String, ByteArrayOutputStream> unCompressCommons(InputStream gzipStream) throws IOException {
+        HashMap<String, ByteArrayOutputStream> gzipContent = new HashMap<String, ByteArrayOutputStream>();
+        
+        //FileInputStream fin = new FileInputStream(compressInputFile);
+        //BufferedInputStream bIn = new BufferedInputStream(fin);
+        GzipCompressorInputStream gcis = new GzipCompressorInputStream( gzipStream );
+        String filename = gcis.getMetaData().getFilename();
+        System.out.println("GZIP File name :"+filename);
+        
+        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+        byte[] buffer = new byte[1024];
+        int len;
+        while ((len = gcis.read(buffer)) != -1) {
+            outStream.write(buffer, 0, len);
+        }
+        if (filename == null) {
+            gzipContent.put("RawBytes", outStream);
+            
+            byte[] byteArray = outStream.toByteArray();
+            System.out.println("Raw Bytes : "+ new String(byteArray, "UTF-8") );
+        } else {
+            gzipContent.put(filename, outStream);
+            
+            byte[] byteArray = outStream.toByteArray();
+            System.out.println(filename+" : "+ new String(byteArray, "UTF-8") );
+            
+            org.apache.commons.io.FileUtils.writeByteArrayToFile(new File(tempFilePath+"commons/"+filename), byteArray);
+        }
+        return gzipContent;
+    }
+    
+    public static void main(String[] args) throws Exception {
+        String attachementFile = tempFilePath + "archive.gz";
+        File zipFile_SMTP = new File(attachementFile);
+    
+        File textFile = new File(tempFilePath +"SampleText.txt"); // fahrplan_at_tennet_scheduling_eu.cer
+        String zipData = "Gzip compress a single file, and the Tar is collecting files into one archive file";
+        org.apache.commons.io.FileUtils.writeByteArrayToFile(textFile, zipData.getBytes());
+        
+        //compressCommons( IOUtils.toInputStream(zipData), null, new FileOutputStream(zipFile_SMTP));
+        compressCommons( new FileInputStream( textFile ), textFile.getName(), new FileOutputStream( zipFile_SMTP ) );
+        HashMap<String, ByteArrayOutputStream> uncompressedGZIPBytes = unCompressCommons( new FileInputStream( zipFile_SMTP ) );
+        System.out.println("Map:"+ uncompressedGZIPBytes);
+    }
+}
+```
+
 ---
 
 > [Class `GzipCompressorInputStream](https://commons.apache.org/proper/commons-compress/apidocs/org/apache/commons/compress/compressors/gzip/GzipCompressorInputStream.html) see also: https://datatracker.ietf.org/doc/html/rfc1952
