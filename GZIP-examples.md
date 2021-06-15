@@ -2,7 +2,7 @@ Online Tool : https://extract.me/
 
 Download [7-Zip](https://www.7-zip.org/download.html) 9.20 (2010-11-18) for Windows: `.7z	32-bit`	7-Zip Extra: 7z Library, SFXs for installers, Plugin for Fare Manager
 
-```
+```cmd
 C:\Yash\GZIP\7za920>7za l archive.gz
 
 7-Zip (A) 9.20  Copyright (c) 1999-2010 Igor Pavlov  2010-11-18
@@ -18,6 +18,19 @@ Type = gzip
 2021-06-11 17:00:02 .....           82          104  SampleText.txt
 ------------------- ----- ------------ ------------  ------------------------
                                     82          104  1 files, 0 folders
+
+C:\Yash\GZIP\7za920>7za x archive.gz
+
+7-Zip (A) 9.20  Copyright (c) 1999-2010 Igor Pavlov  2010-11-18
+
+Processing archive: archive.gz
+
+Extracting  SampleText.txt
+
+Everything is Ok
+
+Size:       82
+Compressed: 104
 ```
 
 ----
